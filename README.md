@@ -31,33 +31,30 @@ docker compose --profile full up -d --build
 
 ## Как запустить для разработки
 
-Всё через один скрипт — он читает `.env` и собирает `DATABASE_URL` сам:
+Всё через Docker Compose, без локальных скриптов:
 
 ```bash
-scripts/dev.sh db      # PostgreSQL в Docker (в фоне)
-scripts/dev.sh api     # Go-сервис на :8080, миграции применяются сами
-scripts/dev.sh web     # фронтенд на :5173, /api проксируется на :8080
-scripts/dev.sh test    # тесты бэкенда, включая сценарии с базой
+cp .env.example .env                              # один раз: пароль БД и JWT_SECRET
+docker compose --profile full up -d --build       # статика + API + PostgreSQL
 ```
 
-То же самое из редактора Zed: палитра команд → `task: spawn` → выбрать
-`dev: база данных`, `dev: API (Go)`, `dev: фронтенд (Vue)` или `dev: тесты бэкенда`.
-Описан��е задач лежит в [.zed/tasks.json](.zed/tasks.json), поэтому у любого,
-кто откроет проект, они появятся сами.
-
-Вручную, если нужен контроль над переменными:
+Открыть `http://localhost`. После правок в коде нужна пересборка:
 
 ```bash
-cd zeno_back
-export DATABASE_URL="postgres://zeno:ПАРОЛЬ@127.0.0.1:5432/zeno?sslmode=disable"
-export JWT_SECRET="$(openssl rand -hex 32)"
-go run ./cmd/api
-
-cd zeno_front && npm install && npm run dev
+docker compose --profile full up -d --build
 ```
 
-Подробности: [zeno_back/README.md](zeno_back/README.md), [zeno_front/README.md](zeno_front/README.md),
-[deploy/README.md](deploy/README.md), план работ — [docs/roadmap.md](docs/roadmap.md).
+Полезное:
+
+```bash
+docker compose ps                     # что запущено
+docker compose logs -f api            # логи API
+docker compose logs -f web            # логи Caddy
+docker compose down                   # остановить (данные в томе сохраняются)
+```
+
+Проверка, что всё живо: `http://localhost/healthz` (контейнер `web`)
+и `http://localhost/api/readyz` (API и база).
 
 ## Структура
 
