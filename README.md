@@ -31,20 +31,29 @@ docker compose --profile full up -d --build
 
 ## Как запустить для разработки
 
-```bash
-# 1. база
-docker compose --profile full up -d postgres
+Всё через один скрипт — он читает `.env` и собирает `DATABASE_URL` сам:
 
-# 2. бэкенд
+```bash
+scripts/dev.sh db      # PostgreSQL в Docker (в фоне)
+scripts/dev.sh api     # Go-сервис на :8080, миграции применяются сами
+scripts/dev.sh web     # фронтенд на :5173, /api проксируется на :8080
+scripts/dev.sh test    # тесты бэкенда, включая сценарии с базой
+```
+
+То же самое из редактора Zed: палитра команд → `task: spawn` → выбрать
+`dev: база данных`, `dev: API (Go)`, `dev: фронтенд (Vue)` или `dev: тесты бэкенда`.
+Описан��е задач лежит в [.zed/tasks.json](.zed/tasks.json), поэтому у любого,
+кто откроет проект, они появятся сами.
+
+Вручную, если нужен контроль над переменными:
+
+```bash
 cd zeno_back
 export DATABASE_URL="postgres://zeno:ПАРОЛЬ@127.0.0.1:5432/zeno?sslmode=disable"
 export JWT_SECRET="$(openssl rand -hex 32)"
 go run ./cmd/api
 
-# 3. фронтенд (проксирует /api на :8080)
-cd zeno_front
-npm install
-npm run dev
+cd zeno_front && npm install && npm run dev
 ```
 
 Подробности: [zeno_back/README.md](zeno_back/README.md), [zeno_front/README.md](zeno_front/README.md),

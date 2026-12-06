@@ -1,0 +1,38 @@
+[
+  {
+    "label": "dev: база данных",
+    "command": "bash",
+    "args": ["scripts/dev.sh", "db"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false
+  },
+  {
+    "label": "dev: API (Go)",
+    "command": "bash",
+    "args": ["scripts/dev.sh", "api"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "dev: фронтенд (Vue)",
+    "command": "bash",
+    "args": ["scripts/dev.sh", "web"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "dev: тесты бэкенда",
+    "command": "bash",
+    "args": ["scripts/dev.sh", "test"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false
+  }
+]
