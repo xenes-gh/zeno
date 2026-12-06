@@ -1,4 +1,10 @@
 import type { CalendarEvent } from '@/entities/calendar'
+import {
+  DEFAULT_BREAK_MINUTES,
+  DEFAULT_FOCUS_MINUTES,
+  type FocusSession,
+  type TimerState,
+} from '@/entities/focus'
 import type { Habit } from '@/entities/habit'
 import type { Note } from '@/entities/note'
 import { toDateKey, todayKey } from '@/shared/lib/date'
@@ -15,6 +21,8 @@ export interface LocalExtras {
   habits: Habit[]
   events: CalendarEvent[]
   notes: Note[]
+  focusSessions: FocusSession[]
+  timer: TimerState
 }
 
 const STORAGE_KEY = 'zeno.extras.v1'
@@ -42,7 +50,29 @@ function normalize(value: Partial<LocalExtras>): LocalExtras {
     habits: value.habits ?? [],
     events: value.events ?? [],
     notes: value.notes ?? [],
+    focusSessions: value.focusSessions ?? [],
+    timer: normalizeTimer(value.timer),
   }
+}
+
+function normalizeTimer(value: Partial<TimerState> | undefined): TimerState {
+  const focusMinutes = value?.focusMinutes ?? DEFAULT_FOCUS_MINUTES
+  const breakMinutes = value?.breakMinutes ?? DEFAULT_BREAK_MINUTES
+
+	// Незавершённый таймер после перезагрузки не продолжаем: непонятно,
+	// сколько времени реально прошло, пока вкладка была закрыта.
+  return {
+    sessionKind: value?.sessionKind === 'break' ? 'break' : 'focus',
+    focusMinutes,
+    breakMinutes,
+    endsAt: null,
+    remainingSeconds: focusMinutes * 60,
+    isRunning: false,
+  }
+}
+
+export function createDefaultTimer(): TimerState {
+  return normalizeTimer(undefined)
 }
 
 function createSeedExtras(): LocalExtras {
@@ -86,5 +116,7 @@ function createSeedExtras(): LocalExtras {
     notes: [
       { id: createId(), title: 'Заметка 1', text: 'Купить корм Луи', updatedAt: new Date().toISOString() },
     ],
+    focusSessions: [],
+    timer: createDefaultTimer(),
   }
 }

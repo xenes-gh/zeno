@@ -3,6 +3,13 @@ import { computed, ref } from 'vue'
 import { ApiError, api } from '@/api/client'
 import type { WorkspaceResponse } from '@/api/workspace'
 import type { CalendarEvent } from '@/entities/calendar'
+import {
+  MAX_SESSION_MINUTES,
+  MIN_SESSION_MINUTES,
+  type FocusSession,
+  type FocusSessionKind,
+  type TimerState,
+} from '@/entities/focus'
 import type { Habit } from '@/entities/habit'
 import type { Note } from '@/entities/note'
 import type { Task, TaskPriority } from '@/entities/task'
@@ -11,7 +18,7 @@ import type { Rect, WidgetInstance, WidgetType } from '@/entities/workspace'
 import { getWidgetCatalogEntry } from '@/features/widgets/widgetCatalog'
 import { snapRect } from '@/shared/lib/grid'
 import { createId } from '@/shared/lib/id'
-import { loadExtras, saveExtras } from '@/shared/storage/localExtras'
+import { createDefaultTimer, loadExtras, saveExtras } from '@/shared/storage/localExtras'
 
 const LAYOUT_SAVE_DELAY_MS = 600
 const PLACEMENT_MARGIN = 60
@@ -45,6 +52,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const habits = ref<Habit[]>([])
   const events = ref<CalendarEvent[]>([])
   const notes = ref<Note[]>([])
+  const focusSessions = ref<FocusSession[]>([])
+  const timer = ref<TimerState>(createDefaultTimer())
 
   const isLoaded = ref(false)
   const syncError = ref<string | null>(null)
@@ -69,6 +78,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     habits.value = extras.habits
     events.value = extras.events
     notes.value = extras.notes
+    focusSessions.value = extras.focusSessions
+    timer.value = extras.timer
 
     isLoaded.value = true
   }
@@ -226,7 +237,30 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // ---------- локальные виджеты ----------
 
   function persistLocal(): void {
-    saveExtras({ habits: habits.value, events: events.value, notes: notes.value })
+    saveExtras({
+      habits: habits.value,
+      events: events.value,
+      notes: notes.value,
+      focusSessions: focusSessions.value,
+      timer: timer.value,
+    })
+  }
+
+  function addHabit(title: string, targetPerWeek: number): void {
+    const cleanTitle = title.trim()
+    if (cleanTitle === '') return
+
+    const target = Math.min(7, Math.max(1, Math.round(targetPerWeek)))
+    habits.value = [
+      ...habits.value,
+      { id: createId(), title: cleanTitle, targetPerWeek: target, completedDates: [] },
+    ]
+    persistLocal()
+  }
+
+  function removeHabit(habitId: string): void {
+    habits.value = habits.value.filter((habit) => habit.id !== habitId)
+    persistLocal()
   }
 
   function toggleHabitDate(habitId: string, dateKey: string): void {
@@ -274,6 +308,125 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     persistLocal()
   }
 
+  // ---------- события календаря ----------
+
+  function addEvent(input: {
+    title: string
+    startsAt: string
+    durationMinutes: number
+    isAllDay: boolean
+  }): void {
+    const cleanTitle = input.title.trim()
+    if (cleanTitle === '') return
+
+    const event: CalendarEvent = {
+      id: createId(),
+      title: cleanTitle,
+      startsAt: input.startsAt,
+      durationMinutes: input.durationMinutes,
+      isAllDay: input.isAllDay,
+    }
+
+    events.value = [...events.value, event]
+    persistLocal()
+  }
+
+  function removeEvent(eventId: string): void {
+    events.value = events.value.filter((event) => event.id !== eventId)
+    persistLocal()
+  }
+
+  // ---------- таймер фокуса ----------
+
+  function sessionMinutes(state: TimerState, kind: FocusSessionKind): number {
+    return kind === 'break' ? state.breakMinutes : state.focusMinutes
+  }
+
+  function setTimerKind(kind: FocusSessionKind): void {
+    if (timer.value.isRunning) return
+
+    const minutes = sessionMinutes(timer.value, kind)
+    timer.value = { ...timer.value, sessionKind: kind, remainingSeconds: minutes * 60 }
+    persistLocal()
+  }
+
+  function setTimerMinutes(kind: FocusSessionKind, minutes: number): void {
+    const clamped = Math.min(MAX_SESSION_MINUTES, Math.max(MIN_SESSION_MINUTES, Math.round(minutes)))
+
+    timer.value =
+      kind === 'break'
+        ? { ...timer.value, breakMinutes: clamped }
+        : { ...timer.value, focusMinutes: clamped }
+
+    // Длительность на паузе подхватывает новое значение сразу.
+    if (!timer.value.isRunning && timer.value.sessionKind === kind) {
+      timer.value = { ...timer.value, remainingSeconds: clamped * 60 }
+    }
+
+    persistLocal()
+  }
+
+  function startTimer(): void {
+    if (timer.value.isRunning) return
+
+    const remaining =
+      timer.value.remainingSeconds > 0
+        ? timer.value.remainingSeconds
+        : sessionMinutes(timer.value, timer.value.sessionKind) * 60
+
+    timer.value = {
+      ...timer.value,
+      isRunning: true,
+      remainingSeconds: remaining,
+      endsAt: new Date(Date.now() + remaining * 1000).toISOString(),
+    }
+    persistLocal()
+  }
+
+  function pauseTimer(): void {
+    if (!timer.value.isRunning || timer.value.endsAt === null) return
+
+    const remaining = Math.max(
+      0,
+      Math.round((new Date(timer.value.endsAt).getTime() - Date.now()) / 1000),
+    )
+
+    timer.value = { ...timer.value, isRunning: false, endsAt: null, remainingSeconds: remaining }
+    persistLocal()
+  }
+
+  function resetTimer(): void {
+    const minutes = sessionMinutes(timer.value, timer.value.sessionKind)
+    timer.value = { ...timer.value, isRunning: false, endsAt: null, remainingSeconds: minutes * 60 }
+    persistLocal()
+  }
+
+  /** Завершает текущую сессию, пишет её в историю и переключает на следующую. */
+  function finishSession(): void {
+    const kind = timer.value.sessionKind
+    const minutes = sessionMinutes(timer.value, kind)
+    const nextKind: FocusSessionKind = kind === 'focus' ? 'break' : 'focus'
+    const nextMinutes = sessionMinutes(timer.value, nextKind)
+
+    const session: FocusSession = {
+      id: createId(),
+      startedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+      durationMinutes: minutes,
+      kind,
+      taskTitle: null,
+    }
+
+    focusSessions.value = [session, ...focusSessions.value]
+    timer.value = {
+      ...timer.value,
+      sessionKind: nextKind,
+      isRunning: false,
+      endsAt: null,
+      remainingSeconds: nextMinutes * 60,
+    }
+    persistLocal()
+  }
+
   return {
     workspace,
     lists,
@@ -282,6 +435,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     habits,
     events,
     notes,
+    focusSessions,
+    timer,
     layoutVersion,
     zIndexSeed,
     isLoaded,
@@ -298,7 +453,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     addTask,
     toggleTask,
     removeTask,
+    addHabit,
+    removeHabit,
     toggleHabitDate,
+    addEvent,
+    removeEvent,
+    setTimerKind,
+    setTimerMinutes,
+    startTimer,
+    pauseTimer,
+    resetTimer,
+    finishSession,
     addNote,
     updateNote,
     removeNote,

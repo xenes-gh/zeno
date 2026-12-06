@@ -2,7 +2,7 @@
  * Тип виджета. Закрытый список — не ограничение, а точка расширения:
  * новый виджет = новый файл + одна строка в реестре (см. widgetRegistry.ts).
  */
-export type WidgetType = 'todo' | 'habits' | 'calendar' | 'notes'
+export type WidgetType = 'todo' | 'habits' | 'calendar' | 'notes' | 'stats' | 'timer'
 
 export interface Rect {
   x: number

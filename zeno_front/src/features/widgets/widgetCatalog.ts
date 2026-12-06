@@ -22,19 +22,31 @@ export const widgetCatalog: WidgetCatalogEntry[] = [
     type: 'habits',
     title: 'Трекер привычек',
     description: 'Отметки по дням',
-    defaultSize: { width: 380, height: 320 },
+    defaultSize: { width: 380, height: 380 },
   },
   {
     type: 'calendar',
     title: 'Ближайшие события',
-    description: 'Встречи и дедлайны',
-    defaultSize: { width: 360, height: 280 },
+    description: 'Месяц и события дня',
+    defaultSize: { width: 400, height: 500 },
   },
   {
     type: 'notes',
     title: 'Заметки',
     description: 'Идеи и быстрые записи',
     defaultSize: { width: 360, height: 340 },
+  },
+  {
+    type: 'timer',
+    title: 'Фокус-таймер',
+    description: 'Сессии фокуса и перерывы',
+    defaultSize: { width: 320, height: 320 },
+  },
+  {
+    type: 'stats',
+    title: 'Статистика',
+    description: 'Задачи, привычки и фокус',
+    defaultSize: { width: 380, height: 420 },
   },
 ]
 

@@ -21,6 +21,17 @@ defineProps<{ type: WidgetType }>()
       <path d="M13.5 3.5V9H19" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
       <path d="M9 13h6M9 16.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
     </template>
+    <template v-else-if="type === 'timer'">
+      <circle cx="12" cy="13.5" r="8" stroke="currentColor" stroke-width="1.6" />
+      <path d="M12 9.5v4l2.5 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+    </template>
+    <template v-else-if="type === 'stats'">
+      <path d="M4 19.5h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+      <rect x="5.5" y="12" width="3" height="6" rx="1" stroke="currentColor" stroke-width="1.5" />
+      <rect x="10.5" y="7" width="3" height="11" rx="1" stroke="currentColor" stroke-width="1.5" />
+      <rect x="15.5" y="10" width="3" height="8" rx="1" stroke="currentColor" stroke-width="1.5" />
+    </template>
     <template v-else>
       <rect x="3.5" y="5.5" width="17" height="14" rx="3.5" stroke="currentColor" stroke-width="1.6" />
       <path d="M3.5 10h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />

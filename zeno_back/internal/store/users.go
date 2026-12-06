@@ -59,9 +59,9 @@ func (store *Store) CreateUser(ctx context.Context, name, email, passwordHash st
 	// уже умеют работать, чтобы новому пользователю было что увидеть.
 	initialWidgets := fmt.Sprintf(
 		`[{"id":"w-todo","type":"todo","rect":{"x":60,"y":60,"width":360,"height":360},"zIndex":1,"listId":%q},`+
-			`{"id":"w-habits","type":"habits","rect":{"x":460,"y":60,"width":380,"height":320},"zIndex":2,"listId":null},`+
-			`{"id":"w-calendar","type":"calendar","rect":{"x":880,"y":60,"width":360,"height":280},"zIndex":3,"listId":null},`+
-			`{"id":"w-notes","type":"notes","rect":{"x":60,"y":460,"width":360,"height":340},"zIndex":4,"listId":null}]`,
+			`{"id":"w-habits","type":"habits","rect":{"x":460,"y":60,"width":380,"height":380},"zIndex":2,"listId":null},`+
+			`{"id":"w-calendar","type":"calendar","rect":{"x":880,"y":60,"width":400,"height":500},"zIndex":3,"listId":null},`+
+			`{"id":"w-notes","type":"notes","rect":{"x":60,"y":470,"width":360,"height":340},"zIndex":4,"listId":null}]`,
 		listID)
 
 	if _, err = tx.Exec(ctx,

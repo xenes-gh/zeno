@@ -1,6 +1,8 @@
 import type { Component } from 'vue'
 import type { WidgetType } from '@/entities/workspace'
 import CalendarWidget from '@/features/widgets/CalendarWidget.vue'
+import FocusTimerWidget from '@/features/widgets/FocusTimerWidget.vue'
+import StatisticsWidget from '@/features/widgets/StatisticsWidget.vue'
 import HabitsWidget from '@/features/widgets/HabitsWidget.vue'
 import NotesWidget from '@/features/widgets/NotesWidget.vue'
 import TodoWidget from '@/features/widgets/TodoWidget.vue'
@@ -17,6 +19,8 @@ const widgetComponents: Record<WidgetType, Component> = {
   habits: HabitsWidget,
   calendar: CalendarWidget,
   notes: NotesWidget,
+  timer: FocusTimerWidget,
+  stats: StatisticsWidget,
 }
 
 export function resolveWidgetComponent(type: WidgetType): Component {
