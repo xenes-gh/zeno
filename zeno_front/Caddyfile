@@ -12,6 +12,19 @@
 		respond "ok" 200
 	}
 
+	# Проверки состояния API через тот же домен.
+	# Caddy не убирает префикс /api, поэтому пути переписываются явно:
+	# /api/healthz превращается в /healthz внутри Go-сервиса.
+	handle /api/healthz {
+		rewrite * /healthz
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	handle /api/readyz {
+		rewrite * /readyz
+		reverse_proxy {$API_UPSTREAM}
+	}
+
 	# API за тем же доменом: фронтенду не нужен CORS и отдельный хост.
 	handle /api/* {
 		reverse_proxy {$API_UPSTREAM}
