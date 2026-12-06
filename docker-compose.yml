@@ -1,0 +1,71 @@
+# Всё приложение целиком: статика, API, база.
+# Сервисы api и postgres включены профилем "full", чтобы можно было поднимать
+# фронтенд отдельно, пока бэкенда нет.
+
+name: zeno
+
+services:
+  web:
+    build:
+      context: ./zeno_front
+    restart: unless-stopped
+    environment:
+      # Домен → автоматический HTTPS. ":80" → только HTTP, для проверки по IP.
+      SITE_ADDRESS: "${SITE_ADDRESS:-:80}"
+      API_UPSTREAM: "api:${API_PORT:-8080}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - zeno
+
+  api:
+    profiles: ["full"]
+    build:
+      context: ./zeno_back
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "postgres://${POSTGRES_USER:-zeno}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD не задан. Добавь его в .env}@postgres:5432/${POSTGRES_DB:-zeno}?sslmode=disable"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET не задан. Добавь его в .env}"
+      HTTP_ADDR: ":${API_PORT:-8080}"
+      # true — когда сайт открывается по HTTPS (домен).
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - zeno
+
+  postgres:
+    profiles: ["full"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-zeno}"
+      POSTGRES_USER: "${POSTGRES_USER:-zeno}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD не задан. Добавь его в .env}"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      # Только локально: нужно для запуска API на хосте и для отладки.
+      # Снаружи порт базы закрыт, на сервере это безопасно.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - zeno
+
+volumes:
+  caddy_data: # сертификаты Let's Encrypt
+  caddy_config:
+  pg_data: # данные PostgreSQL — то, что нельзя потерять
+
+networks:
+  zeno:

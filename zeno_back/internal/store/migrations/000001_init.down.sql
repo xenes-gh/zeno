@@ -1,0 +1,5 @@
+DROP TABLE IF EXISTS workspace_layouts;
+DROP TABLE IF EXISTS tasks;
+DROP TABLE IF EXISTS todo_lists;
+DROP TABLE IF EXISTS workspaces;
+DROP TABLE IF EXISTS users;

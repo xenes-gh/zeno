@@ -1,0 +1,43 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-strong);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(61, 140, 255, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(124, 92, 255, 0.10), transparent 55%),
+    #f4f7fc;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  height: 100%;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input {
+  font-family: inherit;
+}
+
+/* Заголовки внутри виджетов — общий ритм, а не магические числа по файлам */
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+}

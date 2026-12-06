@@ -1,0 +1,34 @@
+# Адрес сайта приходит из .env (SITE_ADDRESS):
+#   ":80"              — только HTTP, для проверки по IP
+#   "zeno.example.ru"  — HTTPS с автоматическим сертификатом
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	root * /srv
+
+	# Блоки handle взаимоисключающие: побеждает самый конкретный путь.
+	# Поэтому /healthz и /api/* не попадут в SPA-обработчик.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# API за тем же доменом: фронтенду не нужен CORS и отдельный хост.
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM}
+	}
+
+	# SPA: любой неизвестный путь отдаёт index.html,
+	# иначе F5 на /workspace вернёт 404.
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Имена файлов у Vite содержат хеш, поэтому их можно кешировать навсегда.
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+}

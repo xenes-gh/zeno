@@ -1,0 +1,26 @@
+/* Токены дизайна — перенесены из design-system.css старого приложения,
+   чтобы новый фронтенд выглядел как Zeno, но не тянул 11 800 строк CSS. */
+:root {
+  --surface-1: rgba(255, 255, 255, 0.96);
+  --surface-2: #f8fafd;
+  --surface-3: #f1f5fb;
+  --line-soft: #e6ebf3;
+  --shadow-soft: 0 10px 24px rgba(15, 23, 42, 0.06);
+  --shadow-panel: 0 18px 40px rgba(15, 23, 42, 0.08);
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+
+  --text-strong: #1f2937;
+  --text-muted: #6c788b;
+  --text-kicker: #7b8798;
+
+  /* Акцент рабочего пространства. Меняется на корне, когда пользователь
+     выбирает другой цвет — все виджеты подхватывают автоматически. */
+  --workspace-accent: #3d8cff;
+  --accent-soft: color-mix(in srgb, var(--workspace-accent) 12%, white);
+  --accent-ink: color-mix(in srgb, var(--workspace-accent) 84%, #334155);
+
+  --grid-size: 20px;
+  --font-ui: Inter, 'Segoe UI', Arial, sans-serif;
+}
